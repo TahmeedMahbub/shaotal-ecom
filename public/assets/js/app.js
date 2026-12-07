@@ -2141,16 +2141,22 @@
           renderWishlistDrawer();
         }
 
-        addToCart(product.id, variantModalState.selectedColor, variantModalState.selectedSize, variantModalState.quantity);
+        // Add to Cart without closing Wishlist or auto-opening Cart Drawer
+        addToCart(product.id, variantModalState.selectedColor, variantModalState.selectedSize, variantModalState.quantity, false);
 
         // Close Variant Modal
         closeVariantModal();
 
+        // Show toast with "Go to Cart" link/action
+        showToast('Added to cart', 'Go to Cart', () => {
+          closeWishlist();
+          openCart();
+        });
       });
     }
   }
 
-  function addToCart(productId, colorOrSize, size, quantity = 1) {
+  function addToCart(productId, colorOrSize, size, quantity = 1, autoOpenCart = true) {
     const targetProduct = (typeof productId === 'object' && productId !== null) ? productId : PRODUCTS.find(p => p.id === productId);
     if (!targetProduct) return;
 
@@ -2210,7 +2216,10 @@
     saveCart();
     updateCartCount();
     if (typeof closeQuickView === 'function') closeQuickView();
-    showToast(`${escHtml(targetProduct.name)} added to cart.`, 'View Cart', openCart, ' ');
+    if (autoOpenCart) {
+      showToast(`${escHtml(targetProduct.name)} added to cart`);
+      openCart();
+    }
   }
 
   function updateCartQuantity(index, newQty) {
@@ -2991,7 +3000,7 @@
     }
   }
 
-  function showToast(message, actionText, actionCallback, actionSeparator = ' · ') {
+  function showToast(message, actionText, actionCallback) {
     const container = document.getElementById('toast-container');
     if (!container) return;
     const toast = document.createElement('div');
@@ -2999,7 +3008,7 @@
 
     let actionHtml = '';
     if (typeof actionText === 'string' && actionText.length > 0) {
-      actionHtml = `${actionSeparator}<button class="toast-action-btn" type="button">${actionText}</button>`;
+      actionHtml = ` · <button class="toast-action-btn" type="button">${actionText}</button>`;
     }
 
     toast.innerHTML = `
