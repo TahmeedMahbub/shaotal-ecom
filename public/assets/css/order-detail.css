@@ -16,7 +16,17 @@
   font-family: var(--font-heading); font-size: var(--fs-h3); color: var(--color-dark); margin: 0;
 }
 .order-detail-meta { font-size: var(--fs-small); color: var(--color-grey-600, var(--color-grey-700)); margin-top: 2px; }
-.order-detail-back { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-small); color: var(--color-brand); font-weight: var(--fw-semibold); }
+.order-detail-back { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-small); color: var(--color-brand); font-weight: var(--fw-semibold); white-space: nowrap; }
+/* Order Progress header: title left, back link right on one line at every width (components.css stacks account panel
+   headers below 768px). */
+@media (max-width: 767px) {
+  .order-detail-layout .account-panel-header:has(> .order-detail-back) { flex-direction: row; flex-wrap: nowrap; align-items: center; }
+  .order-detail-layout .account-panel-header:has(> .order-detail-back) .account-panel-title { white-space: nowrap; }
+  .order-detail-back { font-size: var(--fs-xs); gap: 4px; }
+}
+@media (max-width: 380px) {
+  .order-detail-layout .account-panel-header:has(> .order-detail-back) .account-panel-title { font-size: 1rem; }
+}
 
 .order-status-badge.pending { background: var(--color-grey-100); color: var(--color-charcoal); }
 .order-status-badge.cancelled { background: hsl(0, 60%, 95%); color: hsl(0, 60%, 35%); }
