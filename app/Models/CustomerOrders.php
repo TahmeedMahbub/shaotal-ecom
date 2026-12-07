@@ -125,7 +125,7 @@ class CustomerOrders
         $o = DB::table('orders')->where('order_number', $orderNumber)->where('customer_id', $customerId)->first([
             'id', 'order_number', 'order_status', 'payment_status', 'payment_method', 'subtotal', 'discount_total', 'shipping_total',
             'tax_total', 'grand_total', 'coupon_code', 'shipping_recipient_name', 'shipping_phone', 'shipping_street_address',
-            'shipping_suburb', 'shipping_state', 'shipping_postcode', 'customer_note', 'gift_wrap_requested', 'gift_wrap_items_count',
+            'shipping_suburb', 'shipping_state', 'shipping_postcode', 'customer_note', 'order_note', 'gift_wrap_requested', 'gift_wrap_items_count',
             'gift_wrap_fee', 'gift_message', 'fulfillment_type', 'placed_at', 'cancelled_at', 'created_at',
         ]);
         if (! $o) {
@@ -210,6 +210,8 @@ class CustomerOrders
                 'suburb' => $o->shipping_suburb, 'state' => $o->shipping_state, 'postcode' => $o->shipping_postcode,
             ],
             'note' => $noteParts['note'],
+            // orders.order_note: the store's note to the customer about this order (written in the Admin; not a status update).
+            'orderNote' => ($n = trim((string) $o->order_note)) !== '' ? $n : null,
             'gift' => $gift,
         ];
     }

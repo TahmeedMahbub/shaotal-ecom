@@ -44,7 +44,7 @@
           <ol class="order-track" aria-label="Order progress">
             @foreach ($order['timeline']['steps'] as $i => $step)
               <li class="order-track-step is-{{ $step['state'] }}" @if ($step['state'] === 'current') aria-current="step" @endif>
-                <span class="order-track-dot" aria-hidden="true">@if ($step['state'] === 'done')&#10003;@else{{ $i + 1 }}@endif</span>
+                <span class="order-track-dot" aria-hidden="true">@if ($step['state'] === 'done' || $step['state'] === 'current')&#10003;@else{{ $i + 1 }}@endif</span>
                 <span class="order-track-label">{{ $step['label'] }}<span class="sr-only">: {{ ['done' => 'completed', 'current' => 'current step', 'upcoming' => 'not yet', 'skipped' => 'not reached'][$step['state']] }}</span></span>
                 @if ($step['state'] === 'current')<span class="order-track-desc">{{ $step['description'] }}</span>@endif
                 @if ($step['at'])<span class="order-track-time">{{ $when($step['at']) }}</span>@endif
@@ -57,7 +57,17 @@
               @if ($ex['key'] === 'cancelled') — this order will not be delivered.@endif
             </div>
           @endif
-          <p class="order-track-note">Delivery progress is updated by our team as your order moves along.</p>
+          @if ($order['orderNote'])
+            {{-- The store's note about this order (orders.order_note), set in the Admin. Not a delivery status. --}}
+            <div class="order-note" role="note" aria-labelledby="order-note-title">
+              <div class="order-note-head">
+                <svg class="order-note-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                {{-- <span class="order-note-title" id="order-note-title">A note from {{ config('storefront.brand') }}</span> --}}
+                <span class="order-note-title" id="order-note-title">Note: </span>
+                <p class="order-note-text">{{ $order['orderNote'] }}</p>
+              </div>
+            </div>
+          @endif
         </div>
 
         <div class="account-card-panel">

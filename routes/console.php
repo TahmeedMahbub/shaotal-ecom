@@ -129,7 +129,7 @@ Artisan::command('storefront:deploy-check', function () {
     // (the storefront writes gift_wrap_* on every order). Verdict only; run the Admin's SQL, never ALTER from here.
     try {
         $missing = array_values(array_filter(
-            ['orders.gift_wrap_requested', 'orders.gift_wrap_items_count', 'orders.gift_wrap_fee', 'orders.gift_message', 'order_items.gift_wrap_qty'],
+            ['orders.order_note', 'orders.gift_wrap_requested', 'orders.gift_wrap_items_count', 'orders.gift_wrap_fee', 'orders.gift_message', 'order_items.gift_wrap_qty'],
             fn ($c) => ! Schema::hasColumn(...explode('.', $c))
         ));
         $enum = (string) (DB::selectOne("SELECT COLUMN_TYPE t FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'orders' AND COLUMN_NAME = 'order_status'")->t ?? '');
@@ -138,7 +138,7 @@ Artisan::command('storefront:deploy-check', function () {
         $missing = ['(database unreachable)'];
         $enumMissing = [];
     }
-    $add($missing || $enumMissing ? 'FAIL' : 'OK', 'Admin order contract (gift columns + 11 order statuses)', $missing || $enumMissing
+    $add($missing || $enumMissing ? 'FAIL' : 'OK', 'Admin order contract (order_note, gift columns + 11 order statuses)', $missing || $enumMissing
         ? 'missing: '.implode(', ', array_merge($missing, $enumMissing)).' (apply the Admin SQL: GIFT WRAPPING and ORDER STATUS PROGRESSION blocks)'
         : 'gift columns and all 11 order_status values present');
 

@@ -37,7 +37,22 @@
   background: var(--color-surface-card); color: var(--color-grey-400); font-size: 0.8rem; font-weight: var(--fw-bold);
 }
 .order-track-step.is-done .order-track-dot { background: var(--color-brand); border-color: var(--color-brand); color: var(--color-white); }
-.order-track-step.is-current .order-track-dot { border-color: var(--color-brand); color: var(--color-brand); box-shadow: 0 0 0 4px var(--color-brand-light); }
+/* The current stage has been reached, so it reads as completed too. */
+.order-track-step.is-current .order-track-dot { background: var(--color-brand); border-color: var(--color-brand); color: var(--color-white); }
+/* Connector from the current stage to the next one: the grey line (::before) stays, and a brand-colour band (::after, same
+   box) moves down it on a loop with a soft glow around the band only. The background is clipped to the line, so the band
+   never leaves it. Only the backend status changes which stage is current; the next circle stays grey until then. */
+.order-track-step.is-current:not(:last-child)::after {
+  content: ""; position: absolute; top: 28px; bottom: 0; left: 13px; width: 2px; z-index: 0; pointer-events: none;
+  background: linear-gradient(to bottom, transparent, var(--color-brand) 55%) no-repeat 0 -190% / 100% 65%;
+  filter: drop-shadow(0 0 2.5px var(--color-brand));
+  animation: order-track-flow 1.6s ease-in-out infinite;
+}
+/* The band is 65% of the line: -190% puts it fully above the line, 290% fully below, so the loop has no jump. */
+@keyframes order-track-flow { to { background-position: 0 290%; } }
+@media (prefers-reduced-motion: reduce) {
+  .order-track-step.is-current:not(:last-child)::after { display: none; }
+}
 .order-track-step.is-skipped .order-track-dot { border-style: dashed; }
 .order-track-dot { grid-row: 1 / span 3; }
 .order-track-label { display: block; margin-top: 4px; font-size: var(--fs-xs); font-weight: var(--fw-semibold); color: var(--color-dark); }
@@ -50,6 +65,24 @@
 }
 .order-track-exception.returned { background: var(--color-grey-100); color: var(--color-charcoal); }
 .order-track-note { margin-top: var(--space-md); font-size: var(--fs-xs); color: var(--color-grey-500); }
+
+/* Note from the store (orders.order_note), at the foot of Order Progress: tinted block with a brand accent so it reads
+   apart from the timeline steps. */
+.order-note {
+  margin-top: var(--space-md); padding: var(--space-sm) var(--space-sm);
+  background: var(--color-brand-light); border-left: 3px solid var(--color-brand); border-radius: var(--radius-md);
+}
+.order-note-head { display: flex; align-items: center; gap: var(--space-xs); color: var(--color-brand-dark); }
+.order-note-icon { flex-shrink: 0; }
+.order-note-title {
+  margin: 0; font-size: var(--fs-xs); font-weight: var(--fw-bold); color: inherit;
+  text-transform: uppercase; letter-spacing: 0.06em;
+}
+/* Long notes: keep the admin's line breaks, wrap long words/URLs, and cap the line length for reading. */
+.order-note-text {
+  margin: 0; max-width: 70ch; font-size: var(--fs-small); line-height: 1.65; color: var(--color-dark);
+  white-space: pre-line; overflow-wrap: anywhere;
+}
 
 /* Items */
 .order-detail-items .order-item-row { padding: var(--space-sm) 0; border-bottom: 1px solid var(--color-grey-100); }

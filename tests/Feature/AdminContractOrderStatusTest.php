@@ -6,6 +6,7 @@ use App\Models\CustomerOrders;
 use App\Support\OrderStatus;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
+use Tests\Concerns\StorefrontFixtures;
 use Tests\TestCase;
 
 /**
@@ -15,6 +16,7 @@ use Tests\TestCase;
 class AdminContractOrderStatusTest extends TestCase
 {
     use DatabaseTransactions;
+    use StorefrontFixtures;
 
     private int $customerId;
 
@@ -93,5 +95,27 @@ class AdminContractOrderStatusTest extends TestCase
         $this->assertTrue(CustomerOrders::cancel($this->customerId, 'INV-c1'));
         $this->assertFalse(CustomerOrders::cancel($this->customerId, 'INV-c2'));
         $this->assertSame('cancelled', DB::table('orders')->where('order_number', 'INV-c1')->value('order_status'));
+    }
+
+    public function test_order_note_from_the_store_is_shown_on_the_details_page_only_when_set(): void
+    {
+        $id = $this->order('INV-note1', 'confirmed');
+        $note = "Your rug is being hand-finished.\nIt ships next Tuesday <b>not bold</b>.";
+        DB::table('orders')->where('id', $id)->update(['order_note' => $note, 'customer_note' => 'Leave at the door']);
+        $this->order('INV-note2', 'confirmed');
+        DB::table('orders')->where('order_number', 'INV-note2')->update(['order_note' => "  \n "]);   // whitespace only: no panel
+
+        $this->assertSame($note, CustomerOrders::find($this->customerId, 'INV-note1')['orderNote']);
+        $this->assertNull(CustomerOrders::find($this->customerId, 'INV-note2')['orderNote']);
+
+        $s = $this->signedInSession($this->customerId);
+        $html = $this->withSession($s)->get('/account/orders/INV-note1')->assertOk()->getContent();
+        $this->assertStringContainsString('A note from '.config('storefront.brand'), $html);
+        $this->assertStringContainsString('It ships next Tuesday &lt;b&gt;not bold&lt;/b&gt;.', $html);   // escaped
+        $this->assertStringContainsString('Leave at the door', $html);   // the customer's own note is unaffected
+        $this->assertGreaterThan(strpos($html, 'Order Progress'), strpos($html, 'class="order-note"'));
+        $this->assertStringNotContainsString('Delivery progress is updated by our team', $html);
+
+        $this->assertStringNotContainsString('class="order-note"', $this->withSession($s)->get('/account/orders/INV-note2')->assertOk()->getContent());
     }
 }
