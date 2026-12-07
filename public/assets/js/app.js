@@ -1957,6 +1957,7 @@
     overlay.classList.add('open');
     document.body.style.overflow = 'hidden';
     renderWishlistDrawer();
+    holdDrawerHistory();
   }
 
   function closeWishlist() {
@@ -1966,7 +1967,48 @@
     drawer.classList.remove('open');
     overlay.classList.remove('open');
     document.body.style.overflow = '';
+    releaseDrawerHistory();
   }
+
+  /* Device/browser Back closes an open cart/wishlist drawer instead of leaving the page.
+     An open drawer owns one same-URL history entry (kept when switching cart <-> wishlist);
+     closing it any other way (×, overlay, Escape, Continue Shopping) drops that entry again. */
+  let drawerHistory = false; // we own one extra history entry while a drawer is open
+  let drawerIgnorePops = 0;  // popstates caused by our own history.back()
+
+  function isDrawerOpen() {
+    return ['cart-drawer', 'wishlist-drawer'].some(id => {
+      const el = document.getElementById(id);
+      return el && el.classList.contains('open');
+    });
+  }
+
+  function holdDrawerHistory() {
+    if (drawerHistory) return;
+    try {
+      history.pushState(Object.assign({}, history.state, { drawer: 1 }), ''); // same URL
+      drawerHistory = true;
+    } catch (e) { drawerHistory = false; }
+  }
+
+  function releaseDrawerHistory() {
+    if (!drawerHistory) return;
+    // Deferred: opening one drawer first closes the other, which must not drop the entry.
+    Promise.resolve().then(() => {
+      if (!drawerHistory || isDrawerOpen()) return;
+      drawerHistory = false;
+      drawerIgnorePops++;
+      history.back();
+    });
+  }
+
+  window.addEventListener('popstate', () => {
+    if (drawerIgnorePops > 0) { drawerIgnorePops--; return; }
+    if (!drawerHistory) return;
+    drawerHistory = false; // the entry is already popped: just close
+    closeCart();
+    closeWishlist();
+  });
 
   /* ══════════════════════════════════════════════════════════
      VARIANT SELECTION MODAL (Wishlist Add to Cart)
@@ -2574,6 +2616,7 @@
     overlay.classList.add('open');
     document.body.style.overflow = 'hidden';
     renderCartDrawer();
+    holdDrawerHistory();
   }
 
   function closeCart() {
@@ -2582,6 +2625,7 @@
     drawer.classList.remove('open');
     overlay.classList.remove('open');
     document.body.style.overflow = '';
+    releaseDrawerHistory();
   }
 
   /* ══════════════════════════════════════════════════════════
